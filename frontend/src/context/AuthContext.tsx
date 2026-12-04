@@ -1,11 +1,12 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { login as apiLogin } from '../api/client';
+import { login as apiLogin, apiFetch, ApiError } from '../api/client';
 import type { LoginResponse } from '../types/auth';
 
 type AuthContextValue = {
   user: LoginResponse | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  authFetch: <T>(path: string, init?: RequestInit) => Promise<T>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,7 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  return <AuthContext value={{ user, login, logout }}>{children}</AuthContext>;
+  async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
+    try {
+      return await apiFetch<T>(path, user?.token ?? null, init);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) logout();   // expired or invalid token
+      throw err;                                                      // still let the page show an error
+    }
+  }
+
+  return <AuthContext value={{ user, login, logout, authFetch }}>{children}</AuthContext>;
 }
 
 export function useAuth() {
