@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -13,23 +14,17 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '../context/AuthContext';
-import type { Page, Ticket, TicketStatus } from '../types/ticket';
+import type { Page, Ticket } from '../types/ticket';
+import { statusColor } from '../utils/status';
 
-function statusColor(status: TicketStatus) {
-  switch (status) {
-    case 'OPEN': return 'info';
-    case 'IN_PROGRESS': return 'warning';
-    case 'IN_REVIEW': return 'secondary';
-    case 'RESOLVED': return 'success';
-    case 'CLOSED': return 'default';
-  }
-}
+
 
 export default function TicketListPage() {
   const { user, logout, authFetch } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let ignore = false;   // set to true if this page goes away before the answer arrives
@@ -79,7 +74,7 @@ export default function TicketListPage() {
             </TableHead>
             <TableBody>
               {tickets.map(ticket => (
-                <TableRow key={ticket.id} hover>
+                  <TableRow key={ticket.id} hover onClick={() => navigate(`/tickets/${ticket.id}`)} sx={{ cursor: 'pointer' }}>
                   <TableCell>#{ticket.id}</TableCell>
                   <TableCell>{ticket.title}</TableCell>
                   <TableCell>

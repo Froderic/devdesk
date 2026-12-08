@@ -26,3 +26,12 @@ export type Page<T> = {
   first: boolean;
   last: boolean;
 };
+
+export type AuditLog = {
+  id: number;
+  fieldChanged: string;
+  oldValue: string | null;
+  newValue: string | null;
+  changedByName: string;
+  changedAt: string;
+};
