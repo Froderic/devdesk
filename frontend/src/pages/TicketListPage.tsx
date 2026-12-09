@@ -1,66 +1,109 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
-import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Typography from '@mui/material/Typography';
-import { useAuth } from '../context/AuthContext';
-import type { Page, Ticket } from '../types/ticket';
-import { statusColor } from '../utils/status';
-
-
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import LinearProgress from "@mui/material/LinearProgress";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import TablePagination from "@mui/material/TablePagination";
+import Typography from "@mui/material/Typography";
+import MenuItem from "@mui/material/MenuItem";
+import { useAuth } from "../context/AuthContext";
+import type { Page, Ticket, TicketStatus } from "../types/ticket";
+import { statusColor } from "../utils/status";
+import TextField from "@mui/material/TextField";
 
 export default function TicketListPage() {
   const { user, logout, authFetch } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(5);
+  const [totalElements, setTotalElements] = useState(0);
+  const [status, setStatus] = useState<TicketStatus | "">("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    let ignore = false;   // set to true if this page goes away before the answer arrives
+    let ignore = false; // set to true if this page goes away before the answer arrives
 
     async function load() {
+      setLoading(true);
+      setError(null);
       try {
-        const page = await authFetch<Page<Ticket>>('/api/tickets?page=0&size=20');
-        if (!ignore) setTickets(page.content);
+        const params = new URLSearchParams({
+          page: String(page),
+          size: String(size),
+        });
+        if (status) params.set("status", status);
+        const result = await authFetch<Page<Ticket>>(`/api/tickets?${params}`);
+        if (!ignore) {
+          setTickets(result.content);
+          setTotalElements(result.totalElements);
+        }
       } catch (err) {
         if (ignore) return;
         if (err instanceof TypeError) setError("Can't reach the server");
         else if (err instanceof Error) setError(err.message);
-        else setError('Something went wrong');
+        else setError("Something went wrong");
       } finally {
         if (!ignore) setLoading(false);
       }
     }
 
     load();
-    return () => { ignore = true; };   // cleanup: runs when the page goes away
-  }, [authFetch]);
+    return () => {
+      ignore = true;
+    }; // cleanup: runs when the page goes away
+  }, [authFetch, page, size, status]);
 
   return (
     <Stack spacing={3} sx={{ p: 4 }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+      <Stack
+        direction="row"
+        sx={{ justifyContent: "space-between", alignItems: "center" }}
+      >
         <Typography variant="h4">Tickets</Typography>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <Typography variant="body2">{user?.email} ({user?.role})</Typography>
-          <Button variant="outlined" onClick={logout}>Log out</Button>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+          <Typography variant="body2">
+            {user?.email} ({user?.role})
+          </Typography>
+          <Button variant="outlined" onClick={logout}>
+            Log out
+          </Button>
         </Stack>
       </Stack>
 
-      {loading && <CircularProgress />}
+      <TextField
+        select
+        label="Status"
+        value={status}
+        size="small"
+        sx={{ width: 200 }}
+        onChange={(e) => {
+          setStatus(e.target.value as TicketStatus | "");
+          setPage(0);
+        }}
+      >
+        <MenuItem value="">All</MenuItem>
+        <MenuItem value="OPEN">Open</MenuItem>
+        <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+        <MenuItem value="IN_REVIEW">In Review</MenuItem>
+        <MenuItem value="RESOLVED">Resolved</MenuItem>
+        <MenuItem value="CLOSED">Closed</MenuItem>
+      </TextField>
+
+      {loading && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
 
-      {!loading && !error && (
+      {!error && (
         <TableContainer component={Paper}>
           <Table>
             <TableHead>
@@ -73,19 +116,50 @@ export default function TicketListPage() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {tickets.map(ticket => (
-                  <TableRow key={ticket.id} hover onClick={() => navigate(`/tickets/${ticket.id}`)} sx={{ cursor: 'pointer' }}>
-                  <TableCell>#{ticket.id}</TableCell>
-                  <TableCell>{ticket.title}</TableCell>
-                  <TableCell>
-                    <Chip label={ticket.status} color={statusColor(ticket.status)} size="small" />
+              {tickets.length === 0 && !loading ? (
+                <TableRow>
+                  <TableCell colSpan={5}>
+                    <Typography color="text.secondary">
+                      No tickets match.
+                    </Typography>
                   </TableCell>
-                  <TableCell>{ticket.priority}</TableCell>
-                  <TableCell>{ticket.assigneeName ?? 'Unassigned'}</TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                tickets.map((ticket) => (
+                  <TableRow
+                    key={ticket.id}
+                    hover
+                    onClick={() => navigate(`/tickets/${ticket.id}`)}
+                    sx={{ cursor: "pointer" }}
+                  >
+                    <TableCell>#{ticket.id}</TableCell>
+                    <TableCell>{ticket.title}</TableCell>
+                    <TableCell>
+                      <Chip
+                        label={ticket.status}
+                        color={statusColor(ticket.status)}
+                        size="small"
+                      />
+                    </TableCell>
+                    <TableCell>{ticket.priority}</TableCell>
+                    <TableCell>{ticket.assigneeName ?? "Unassigned"}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={totalElements}
+            page={page}
+            onPageChange={(_, newPage) => setPage(newPage)}
+            rowsPerPage={size}
+            onRowsPerPageChange={(e) => {
+              setSize(Number(e.target.value));
+              setPage(0);
+            }}
+            rowsPerPageOptions={[5, 10, 20]}
+          />
         </TableContainer>
       )}
     </Stack>
