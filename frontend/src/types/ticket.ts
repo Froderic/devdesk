@@ -1,6 +1,10 @@
-export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED';
-export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-
+export type TicketStatus =
+  | "OPEN"
+  | "IN_PROGRESS"
+  | "IN_REVIEW"
+  | "RESOLVED"
+  | "CLOSED";
+export type Priority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export type Ticket = {
   id: number;
@@ -11,17 +15,16 @@ export type Ticket = {
   priority: Priority;
   projectName: string;
   reporterName: string;
-  assigneeName: string | null;   
-  createdAt: string;             
+  assigneeName: string | null;
+  createdAt: string;
   updatedAt: string;
 };
-
 
 export type Page<T> = {
   content: T[];
   totalElements: number;
   totalPages: number;
-  number: number;   
+  number: number;
   size: number;
   first: boolean;
   last: boolean;
@@ -34,4 +37,12 @@ export type AuditLog = {
   newValue: string | null;
   changedByName: string;
   changedAt: string;
+};
+
+export type Project = {
+  id: number;
+  name: string;
+  description: string;
+  createdByName: string;
+  createdAt: string;
 };

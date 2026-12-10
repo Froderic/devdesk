@@ -19,6 +19,7 @@ import { useAuth } from "../context/AuthContext";
 import type { Page, Ticket, TicketStatus } from "../types/ticket";
 import { statusColor } from "../utils/status";
 import TextField from "@mui/material/TextField";
+import CreateTicketDialog from "../components/CreateTicketDialog.tsx";
 
 export default function TicketListPage() {
   const { user, logout, authFetch } = useAuth();
@@ -29,6 +30,8 @@ export default function TicketListPage() {
   const [size, setSize] = useState(5);
   const [totalElements, setTotalElements] = useState(0);
   const [status, setStatus] = useState<TicketStatus | "">("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export default function TicketListPage() {
     return () => {
       ignore = true;
     }; // cleanup: runs when the page goes away
-  }, [authFetch, page, size, status]);
+  }, [authFetch, page, size, status, refreshKey]);
 
   return (
     <Stack spacing={3} sx={{ p: 4 }}>
@@ -81,25 +84,29 @@ export default function TicketListPage() {
         </Stack>
       </Stack>
 
-      <TextField
-        select
-        label="Status"
-        value={status}
-        size="small"
-        sx={{ width: 200 }}
-        onChange={(e) => {
-          setStatus(e.target.value as TicketStatus | "");
-          setPage(0);
-        }}
-      >
-        <MenuItem value="">All</MenuItem>
-        <MenuItem value="OPEN">Open</MenuItem>
-        <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-        <MenuItem value="IN_REVIEW">In Review</MenuItem>
-        <MenuItem value="RESOLVED">Resolved</MenuItem>
-        <MenuItem value="CLOSED">Closed</MenuItem>
-      </TextField>
-
+      <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+        <TextField
+          select
+          label="Status"
+          value={status}
+          size="small"
+          sx={{ width: 200 }}
+          onChange={(e) => {
+            setStatus(e.target.value as TicketStatus | "");
+            setPage(0);
+          }}
+        >
+          <MenuItem value="">All</MenuItem>
+          <MenuItem value="OPEN">Open</MenuItem>
+          <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+          <MenuItem value="IN_REVIEW">In Review</MenuItem>
+          <MenuItem value="RESOLVED">Resolved</MenuItem>
+          <MenuItem value="CLOSED">Closed</MenuItem>
+        </TextField>
+        <Button variant="contained" onClick={() => setDialogOpen(true)}>
+          New ticket
+        </Button>
+      </Stack>
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
 
@@ -162,6 +169,15 @@ export default function TicketListPage() {
           />
         </TableContainer>
       )}
+      <CreateTicketDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onCreated={() => {
+          setDialogOpen(false);
+          setPage(0);
+          setRefreshKey((k) => k + 1);
+        }}
+      />
     </Stack>
   );
 }
