@@ -134,6 +134,10 @@ public class TicketService {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = "tickets", key = "#ticketId"),
+            @CacheEvict(value = "project-stats", allEntries = true)
+    })
     @Transactional
     public TicketResponse assignTicket(Long ticketId, AssignTicketRequest request, String callerEmail) {
         Ticket ticket = ticketRepository.findById(ticketId)

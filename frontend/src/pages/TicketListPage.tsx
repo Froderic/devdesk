@@ -84,7 +84,11 @@ export default function TicketListPage() {
         </Stack>
       </Stack>
 
-      <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ justifyContent: "space-between", alignItems: "center" }}
+      >
         <TextField
           select
           label="Status"
