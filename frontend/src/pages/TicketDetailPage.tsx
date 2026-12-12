@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import { useAuth } from "../context/AuthContext";
 import type { Ticket, AuditLog } from "../types/ticket";
 import { statusColor } from "../utils/status";
+import EditTicketDialog from "../components/EditTicketDialog";
 
 export default function TicketDetailPage() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -21,10 +22,14 @@ export default function TicketDetailPage() {
   const { authFetch } = useAuth();
   const navigate = useNavigate();
 
+  const [editOpen, setEditOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
   useEffect(() => {
     let ignore = false; // set to true if this page goes away before the answer arrives
 
     async function load() {
+      setError(null);
       try {
         const pageTicket = await authFetch<Ticket>(`/api/tickets/${id}`);
         const pageAuditLog = await authFetch<AuditLog[]>(
@@ -48,17 +53,18 @@ export default function TicketDetailPage() {
     return () => {
       ignore = true;
     }; // cleanup: runs when the page goes away
-  }, [id, authFetch]);
+  }, [id, authFetch, refreshKey]);
 
   return (
     <Stack spacing={3} sx={{ p: 4 }}>
-      <Button
-        onClick={() => navigate("/tickets")}
-        sx={{ alignSelf: "flex-start" }}
-      >
-        ← Back to tickets
-      </Button>
-
+      <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+        <Button onClick={() => navigate("/tickets")}>← Back to tickets</Button>
+        {ticket && (
+          <Button variant="contained" onClick={() => setEditOpen(true)}>
+            Edit
+          </Button>
+        )}
+      </Stack>
       {loading && <CircularProgress />}
       {error && <Alert severity="error">{error}</Alert>}
 
@@ -107,6 +113,21 @@ export default function TicketDetailPage() {
             ))
           )}
         </>
+      )}
+
+      {ticket && (
+        <EditTicketDialog
+          key={ticket.version}
+          open={editOpen}
+          ticket={ticket}
+          onClose={() => setEditOpen(false)}
+          onSaved={(updated) => {
+            setTicket(updated);
+            setEditOpen(false);
+            setRefreshKey((k) => k + 1); // reload history: the change is now in the audit log
+          }}
+          onReload={() => setRefreshKey((k) => k + 1)}
+        />
       )}
     </Stack>
   );

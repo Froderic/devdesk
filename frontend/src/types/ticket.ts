@@ -42,7 +42,7 @@ export type AuditLog = {
 export type Project = {
   id: number;
   name: string;
-  description: string;
+  description: string | null;
   createdByName: string;
   createdAt: string;
 };
