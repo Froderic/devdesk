@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import type { Ticket, AuditLog } from "../types/ticket";
 import { statusColor } from "../utils/status";
 import EditTicketDialog from "../components/EditTicketDialog";
+import { can } from "../utils/permissions";
 
 export default function TicketDetailPage() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -19,7 +20,7 @@ export default function TicketDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   const { id } = useParams();
-  const { authFetch } = useAuth();
+  const { user, authFetch } = useAuth();
   const navigate = useNavigate();
 
   const [editOpen, setEditOpen] = useState(false);
@@ -59,7 +60,7 @@ export default function TicketDetailPage() {
     <Stack spacing={3} sx={{ p: 4 }}>
       <Stack direction="row" sx={{ justifyContent: "space-between" }}>
         <Button onClick={() => navigate("/tickets")}>← Back to tickets</Button>
-        {ticket && (
+        {ticket && can.editTicket(user?.role) && (
           <Button variant="contained" onClick={() => setEditOpen(true)}>
             Edit
           </Button>
