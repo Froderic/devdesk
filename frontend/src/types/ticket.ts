@@ -16,6 +16,7 @@ export type Ticket = {
   projectName: string;
   reporterName: string;
   assigneeName: string | null;
+  assigneeId: number | null;
   createdAt: string;
   updatedAt: string;
 };

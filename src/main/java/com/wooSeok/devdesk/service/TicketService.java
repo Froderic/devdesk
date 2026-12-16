@@ -121,9 +121,20 @@ public class TicketService {
         }
         if (request.getPriority() != null) ticket.setPriority(request.getPriority());
 
-        if (request.getAssigneeId() != null) {
+        if (request.getAssigneeId() != null
+                && (ticket.getAssignee() == null || !ticket.getAssignee().getId().equals(request.getAssigneeId()))) {
             User assignee = userRepository.findById(request.getAssigneeId())
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getAssigneeId()));
+            User changedBy = userRepository.findByEmail(callerEmail)
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + callerEmail));
+
+            auditLogService.log(
+                    ticket,
+                    changedBy.getId(),
+                    "assignee",
+                    ticket.getAssignee() != null ? ticket.getAssignee().getName() : "unassigned",
+                    assignee.getName()
+            );
             ticket.setAssignee(assignee);
         }
 
@@ -145,14 +156,15 @@ public class TicketService {
 
         User oldAssignee = ticket.getAssignee();
 
-        User assignee = userRepository.findByEmail(callerEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + callerEmail));
-
+        User assignee = userRepository.findById(request.getAssigneeId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getAssigneeId()));
+        User changedBy = userRepository.findByEmail(callerEmail)
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found: " + callerEmail));
         ticket.setAssignee(assignee);
 
         auditLogService.log(
                 ticket,
-                assignee.getId(),
+                changedBy.getId(),
                 "assignee",
                 oldAssignee != null ? oldAssignee.getName() : "unassigned",
                 assignee.getName()
@@ -182,6 +194,7 @@ public class TicketService {
                 .projectName(ticket.getProject().getName())
                 .reporterName(ticket.getReporter().getName())
                 .assigneeName(ticket.getAssignee() != null ? ticket.getAssignee().getName() : null)
+                .assigneeId(ticket.getAssignee() != null ? ticket.getAssignee().getId() : null)
                 .createdAt(ticket.getCreatedAt())
                 .updatedAt(ticket.getUpdatedAt())
                 .version(ticket.getVersion())

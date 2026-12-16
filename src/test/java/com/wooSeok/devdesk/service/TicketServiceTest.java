@@ -6,6 +6,7 @@ import com.wooSeok.devdesk.domain.entity.User;
 import com.wooSeok.devdesk.domain.enums.Priority;
 import com.wooSeok.devdesk.domain.enums.Role;
 import com.wooSeok.devdesk.domain.enums.TicketStatus;
+import com.wooSeok.devdesk.dto.request.AssignTicketRequest;
 import com.wooSeok.devdesk.dto.request.CreateTicketRequest;
 import com.wooSeok.devdesk.dto.request.UpdateTicketRequest;
 import com.wooSeok.devdesk.dto.response.TicketResponse;
@@ -137,6 +138,26 @@ class TicketServiceTest {
         assertThatThrownBy(() -> ticketService.getTicketById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
+    }
+
+    @Test
+    void assignTicket_assignsChosenUser_andLogsCaller() {
+        User otherUser = User.builder()
+                .id(2L).email("other@devdesk.com").name("Other User")
+                .role(Role.DEVELOPER).password("x").build();
+
+        AssignTicketRequest request = new AssignTicketRequest();
+        request.setAssigneeId(2L);
+
+        when(ticketRepository.findById(1L)).thenReturn(Optional.of(testTicket));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(otherUser));              // the chosen assignee
+        when(userRepository.findByEmail("test@devdesk.com")).thenReturn(Optional.of(testUser)); // the caller
+        when(ticketRepository.saveAndFlush(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ticketService.assignTicket(1L, request, "test@devdesk.com");
+
+        assertThat(testTicket.getAssignee()).isEqualTo(otherUser);   // NOT the caller
+        verify(auditLogService).log(any(Ticket.class), eq(1L), eq("assignee"), any(), eq("Other User"));
     }
 
     @Test

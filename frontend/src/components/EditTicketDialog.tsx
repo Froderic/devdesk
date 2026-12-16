@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -8,9 +8,11 @@ import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Autocomplete from "@mui/material/Autocomplete";
 import { ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import type { Priority, Ticket, TicketStatus } from "../types/ticket";
+import type { User } from "../types/user";
 
 type Props = {
   open: boolean;
@@ -44,6 +46,27 @@ export default function EditTicketDialog({
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [assigneeId, setAssigneeId] = useState<number | null>(
+    ticket.assigneeId,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    let ignore = false;
+    authFetch<User[]>("/api/users")
+      .then((result) => {
+        if (!ignore) setUsers(result);
+      })
+      .catch(() => {
+        if (!ignore) setUsers([]);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [open, authFetch]);
+
+  const selectedAssignee = users.find((u) => u.id === assigneeId) ?? null;
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,6 +80,7 @@ export default function EditTicketDialog({
       changes.description = description;
     if (priority !== ticket.priority) changes.priority = priority;
     if (status !== ticket.status) changes.status = status;
+    if (assigneeId !== ticket.assigneeId) changes.assigneeId = assigneeId;
 
     try {
       const updated = await authFetch<Ticket>(`/api/tickets/${ticket.id}`, {
@@ -137,6 +161,22 @@ export default function EditTicketDialog({
                 </MenuItem>
               ))}
             </TextField>
+            <Autocomplete
+              options={users}
+              value={selectedAssignee}
+              onChange={(_, u) => {
+                if (u) setAssigneeId(u.id);
+              }}
+              getOptionLabel={(u) => `${u.name} (${u.email})`}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Assignee"
+                  placeholder="Type a name…"
+                />
+              )}
+            />
           </Stack>
         </DialogContent>
         <DialogActions>

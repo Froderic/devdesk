@@ -23,6 +23,7 @@ public class TicketResponse implements Serializable {
     private String projectName;
     private String reporterName;
     private String assigneeName;
+    private Long assigneeId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
