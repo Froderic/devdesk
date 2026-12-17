@@ -12,6 +12,13 @@ import type { Ticket, AuditLog } from "../types/ticket";
 import { statusColor } from "../utils/status";
 import EditTicketDialog from "../components/EditTicketDialog";
 import { can } from "../utils/permissions";
+import {
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from "@mui/material";
 
 export default function TicketDetailPage() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -25,6 +32,9 @@ export default function TicketDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let ignore = false; // set to true if this page goes away before the answer arrives
@@ -56,15 +66,42 @@ export default function TicketDetailPage() {
     }; // cleanup: runs when the page goes away
   }, [id, authFetch, refreshKey]);
 
+  async function handleDelete(ticket: Ticket) {
+    setDeleting(true);
+    setError(null);
+    try {
+      await authFetch<void>(`/api/tickets/${ticket.id}`, { method: "DELETE" });
+      navigate("/tickets");
+    } catch (err) {
+      setConfirmOpen(false);
+      if (err instanceof TypeError) setError("Can't reach the server");
+      else if (err instanceof Error) setError(err.message);
+      else setError("Something went wrong");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <Stack spacing={3} sx={{ p: 4 }}>
       <Stack direction="row" sx={{ justifyContent: "space-between" }}>
         <Button onClick={() => navigate("/tickets")}>← Back to tickets</Button>
-        {ticket && can.editTicket(user?.role) && (
-          <Button variant="contained" onClick={() => setEditOpen(true)}>
-            Edit
-          </Button>
-        )}
+        <Stack direction="row" spacing={1}>
+          {ticket && can.editTicket(user?.role) && (
+            <Button variant="contained" onClick={() => setEditOpen(true)}>
+              Edit
+            </Button>
+          )}
+          {ticket && can.deleteTicket(user?.role) && (
+            <Button
+              color="error"
+              variant="outlined"
+              onClick={() => setConfirmOpen(true)}
+            >
+              Delete
+            </Button>
+          )}
+        </Stack>
       </Stack>
       {loading && <CircularProgress />}
       {error && <Alert severity="error">{error}</Alert>}
@@ -129,6 +166,24 @@ export default function TicketDetailPage() {
           }}
           onReload={() => setRefreshKey((k) => k + 1)}
         />
+      )}
+
+      {ticket && (
+        <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
+          <DialogTitle>Delete ticket #{ticket.id}?</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              This permanently deletes the ticket and its history.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            {/* Cancel button, and a red Delete button that calls handleDelete, disabled while deleting */}
+            <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            {!deleting && (
+              <Button onClick={() => handleDelete(ticket)}>Delete</Button>
+            )}
+          </DialogActions>
+        </Dialog>
       )}
     </Stack>
   );

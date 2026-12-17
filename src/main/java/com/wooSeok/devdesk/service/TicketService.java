@@ -14,6 +14,7 @@ import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
 import com.wooSeok.devdesk.repository.TicketRepository;
 import com.wooSeok.devdesk.repository.UserRepository;
+import com.wooSeok.devdesk.repository.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -35,6 +36,7 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final AuditLogRepository auditLogRepository;
     private final AuditLogService auditLogService;
 
     @Transactional
@@ -181,6 +183,7 @@ public class TicketService {
     public void deleteTicket(Long id) {
         Ticket ticket = ticketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + id));
+        auditLogRepository.deleteByTicketId(id);
         ticketRepository.delete(ticket);
     }
 
