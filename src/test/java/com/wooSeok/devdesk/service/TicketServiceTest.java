@@ -13,12 +13,14 @@ import com.wooSeok.devdesk.dto.response.TicketResponse;
 import com.wooSeok.devdesk.exception.InvalidStatusTransitionException;
 import com.wooSeok.devdesk.exception.OptimisticLockException;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
+import com.wooSeok.devdesk.repository.AuditLogRepository;
 import com.wooSeok.devdesk.repository.ProjectRepository;
 import com.wooSeok.devdesk.repository.TicketRepository;
 import com.wooSeok.devdesk.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,6 +46,8 @@ class TicketServiceTest {
     private UserRepository userRepository;
     @Mock
     private AuditLogService auditLogService;
+    @Mock
+    private AuditLogRepository auditLogRepository;
 
     @InjectMocks
     private TicketService ticketService;
@@ -227,7 +231,9 @@ class TicketServiceTest {
 
         ticketService.deleteTicket(1L);
 
-        verify(ticketRepository).delete(testTicket);
+        InOrder inOrder = inOrder(auditLogRepository, ticketRepository);
+        inOrder.verify(auditLogRepository).deleteByTicketId(1L);
+        inOrder.verify(ticketRepository).delete(testTicket);
     }
 
     @Test
