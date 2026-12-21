@@ -8,6 +8,7 @@ import com.wooSeok.devdesk.dto.response.ProjectResponse;
 import com.wooSeok.devdesk.dto.response.ProjectStatsResponse;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
+import com.wooSeok.devdesk.repository.StatusCount;
 import com.wooSeok.devdesk.repository.TicketRepository;
 import com.wooSeok.devdesk.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -72,11 +76,18 @@ public class ProjectService {
         projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + projectId));
 
+        Map<TicketStatus, Long> byStatus = new EnumMap<>(TicketStatus.class);
+        for(TicketStatus status : TicketStatus.values()) {
+            byStatus.put(status, 0L);
+        }
+        for(StatusCount row : ticketRepository.countByStatusForProject(projectId)){
+            byStatus.put(row.status(), row.count());
+        }
+        long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
+
         return ProjectStatsResponse.builder()
-                .total(ticketRepository.countByProjectId(projectId))
-                .open(ticketRepository.countByProjectIdAndStatus(projectId, TicketStatus.OPEN))
-                .inProgress(ticketRepository.countByProjectIdAndStatus(projectId, TicketStatus.IN_PROGRESS))
-                .resolved(ticketRepository.countByProjectIdAndStatus(projectId, TicketStatus.RESOLVED))
+                .total(total)
+                .byStatus(byStatus)
                 .build();
     }
 

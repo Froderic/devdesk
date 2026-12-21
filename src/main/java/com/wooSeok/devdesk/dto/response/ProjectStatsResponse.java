@@ -1,8 +1,10 @@
 package com.wooSeok.devdesk.dto.response;
 
+import com.wooSeok.devdesk.domain.enums.TicketStatus;
 import lombok.*;
 
 import java.io.Serializable;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -12,7 +14,5 @@ import java.io.Serializable;
 
 public class ProjectStatsResponse implements Serializable {
     private Long total;
-    private Long open;
-    private Long inProgress;
-    private Long resolved;
+    private Map<TicketStatus, Long> byStatus;
 }

@@ -9,6 +9,7 @@ import com.wooSeok.devdesk.dto.response.ProjectResponse;
 import com.wooSeok.devdesk.dto.response.ProjectStatsResponse;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
+import com.wooSeok.devdesk.repository.StatusCount;
 import com.wooSeok.devdesk.repository.TicketRepository;
 import com.wooSeok.devdesk.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,16 +148,15 @@ class ProjectServiceTest {
     @Test
     void getProjectStats_success() {
         when(projectRepository.findById(1L)).thenReturn(Optional.of(testProject));
-        when(ticketRepository.countByProjectId(1L)).thenReturn(3L);
-        when(ticketRepository.countByProjectIdAndStatus(1L, TicketStatus.OPEN)).thenReturn(1L);
-        when(ticketRepository.countByProjectIdAndStatus(1L, TicketStatus.IN_PROGRESS)).thenReturn(1L);
-        when(ticketRepository.countByProjectIdAndStatus(1L, TicketStatus.RESOLVED)).thenReturn(1L);
+        when(ticketRepository.countByStatusForProject(1L)).thenReturn(List.of(
+                new StatusCount(TicketStatus.OPEN, 3L),
+                new StatusCount(TicketStatus.CLOSED, 1L)
+        ));
 
-        ProjectStatsResponse stats = projectService.getProjectStats(1L);
+        ProjectStatsResponse response = projectService.getProjectStats(1L);
 
-        assertThat(stats.getTotal()).isEqualTo(3L);
-        assertThat(stats.getOpen()).isEqualTo(1L);
-        assertThat(stats.getInProgress()).isEqualTo(1L);
-        assertThat(stats.getResolved()).isEqualTo(1L);
+        assertThat(response.getTotal()).isEqualTo(4L);
+        assertThat(response.getByStatus().get(TicketStatus.OPEN)).isEqualTo(3L);
+        assertThat(response.getByStatus().get(TicketStatus.IN_REVIEW)).isEqualTo(0L);
     }
 }
