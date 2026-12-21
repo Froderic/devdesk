@@ -4,6 +4,7 @@ export type TicketStatus =
   | "IN_REVIEW"
   | "RESOLVED"
   | "CLOSED";
+
 export type Priority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export type Ticket = {
@@ -46,4 +47,19 @@ export type Project = {
   description: string | null;
   createdByName: string;
   createdAt: string;
+};
+
+export const TICKET_STATUSES: TicketStatus[] = [
+  "OPEN",
+  "IN_PROGRESS",
+  "IN_REVIEW",
+  "RESOLVED",
+  "CLOSED",
+];
+
+export type StatusCount = { status: TicketStatus; count: number };
+
+export type ProjectStats = {
+  total: number;
+  byStatus: StatusCount[];
 };

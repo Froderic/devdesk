@@ -6,6 +6,7 @@ import com.wooSeok.devdesk.domain.enums.TicketStatus;
 import com.wooSeok.devdesk.dto.request.CreateProjectRequest;
 import com.wooSeok.devdesk.dto.response.ProjectResponse;
 import com.wooSeok.devdesk.dto.response.ProjectStatsResponse;
+import com.wooSeok.devdesk.dto.response.StatusCountResponse;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
 import com.wooSeok.devdesk.repository.StatusCount;
@@ -21,7 +22,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -76,14 +79,18 @@ public class ProjectService {
         projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + projectId));
 
-        Map<TicketStatus, Long> byStatus = new EnumMap<>(TicketStatus.class);
-        for(TicketStatus status : TicketStatus.values()) {
-            byStatus.put(status, 0L);
+        Map<TicketStatus, Long> counts = new EnumMap<>(TicketStatus.class);
+        for (StatusCount row : ticketRepository.countByStatusForProject(projectId)) {
+            counts.put(row.status(), row.count());
         }
-        for(StatusCount row : ticketRepository.countByStatusForProject(projectId)){
-            byStatus.put(row.status(), row.count());
+
+        List<StatusCountResponse> byStatus = new ArrayList<>();
+        long total = 0;
+        for (TicketStatus status : TicketStatus.values()) {
+            long count = counts.getOrDefault(status, 0L);
+            byStatus.add(new StatusCountResponse(status, count));
+            total += count;
         }
-        long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
 
         return ProjectStatsResponse.builder()
                 .total(total)

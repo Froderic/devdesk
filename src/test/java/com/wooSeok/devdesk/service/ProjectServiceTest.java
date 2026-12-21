@@ -7,6 +7,7 @@ import com.wooSeok.devdesk.domain.enums.TicketStatus;
 import com.wooSeok.devdesk.dto.request.CreateProjectRequest;
 import com.wooSeok.devdesk.dto.response.ProjectResponse;
 import com.wooSeok.devdesk.dto.response.ProjectStatsResponse;
+import com.wooSeok.devdesk.dto.response.StatusCountResponse;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
 import com.wooSeok.devdesk.repository.StatusCount;
@@ -156,7 +157,11 @@ class ProjectServiceTest {
         ProjectStatsResponse response = projectService.getProjectStats(1L);
 
         assertThat(response.getTotal()).isEqualTo(4L);
-        assertThat(response.getByStatus().get(TicketStatus.OPEN)).isEqualTo(3L);
-        assertThat(response.getByStatus().get(TicketStatus.IN_REVIEW)).isEqualTo(0L);
+        assertThat(response.getByStatus())
+                .extracting(StatusCountResponse::status)
+                .containsExactly(TicketStatus.values());                      // all statuses, in enum order
+        assertThat(response.getByStatus()).contains(
+                new StatusCountResponse(TicketStatus.OPEN, 3L),
+                new StatusCountResponse(TicketStatus.IN_REVIEW, 0L));         // zero-fill
     }
 }

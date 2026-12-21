@@ -12,6 +12,7 @@ import Autocomplete from "@mui/material/Autocomplete";
 import { ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import type { Priority, Ticket, TicketStatus } from "../types/ticket";
+import { TICKET_STATUSES } from "../types/ticket";
 import type { User } from "../types/user";
 
 type Props = {
@@ -22,13 +23,6 @@ type Props = {
   onReload: () => void;
 };
 
-const STATUSES: TicketStatus[] = [
-  "OPEN",
-  "IN_PROGRESS",
-  "IN_REVIEW",
-  "RESOLVED",
-  "CLOSED",
-];
 const PRIORITIES: Priority[] = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
 export default function EditTicketDialog({
@@ -155,7 +149,7 @@ export default function EditTicketDialog({
               fullWidth
               helperText="Allowed transitions are enforced by the server"
             >
-              {STATUSES.map((s) => (
+              {TICKET_STATUSES.map((s) => (
                 <MenuItem key={s} value={s}>
                   {s}
                 </MenuItem>
