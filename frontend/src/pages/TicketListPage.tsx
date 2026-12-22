@@ -22,7 +22,7 @@ import TextField from "@mui/material/TextField";
 import CreateTicketDialog from "../components/CreateTicketDialog.tsx";
 
 export default function TicketListPage() {
-  const { user, logout, authFetch } = useAuth();
+  const { authFetch } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,20 +69,7 @@ export default function TicketListPage() {
 
   return (
     <Stack spacing={3} sx={{ p: 4 }}>
-      <Stack
-        direction="row"
-        sx={{ justifyContent: "space-between", alignItems: "center" }}
-      >
-        <Typography variant="h4">Tickets</Typography>
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-          <Typography variant="body2">
-            {user?.email} ({user?.role})
-          </Typography>
-          <Button variant="outlined" onClick={logout}>
-            Log out
-          </Button>
-        </Stack>
-      </Stack>
+      <Typography variant="h4">Tickets</Typography>
 
       <Stack
         direction="row"
