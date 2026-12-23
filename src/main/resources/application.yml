@@ -4,6 +4,10 @@ spring:
     username: devdesk_user
     password: devdesk_pass
     driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: 0       # the pool may shrink to zero connections when idle
+      idle-timeout: 30000   # close a connection after 30 s unused
+      keepalive-time: 0     # no background pings to the database
   jpa:
     open-in-view: false
     hibernate:
