@@ -8,12 +8,14 @@ import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
 import { useAuth } from "../context/AuthContext";
+import { ApiError } from "../api/client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [slow, setSlow] = useState(false);
   const { user, login } = useAuth();
 
   if (user) return <Navigate to="/tickets" replace />;
@@ -22,13 +24,18 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    const slowTimer = setTimeout(() => setSlow(true), 3000);
     try {
       await login(email, password);
     } catch (err) {
       if (err instanceof TypeError) setError("Can't reach the server");
+      else if (err instanceof ApiError && err.status >= 500)
+        setError("The server is still waking up. Try again in a few seconds.");
       else if (err instanceof Error) setError(err.message);
       else setError("Something went wrong");
     } finally {
+      clearTimeout(slowTimer);
+      setSlow(false);
       setLoading(false);
     }
   }
@@ -47,6 +54,12 @@ export default function LoginPage() {
           <Stack spacing={2}>
             <Typography variant="h5">Sign in to DevDesk</Typography>
             {error && <Alert severity="error">{error}</Alert>}
+            {slow && (
+              <Alert severity="info">
+                Waking up the free server. The first sign-in can take up to a
+                minute.
+              </Alert>
+            )}
             <TextField
               label="Email"
               type="email"
@@ -71,6 +84,10 @@ export default function LoginPage() {
             >
               {loading ? "Signing in..." : "Sign in"}
             </Button>
+            <Typography variant="body2" color="text.secondary">
+              Demo Account: dev@devdesk.dev or reporter@devdesk.dev <br />
+              Password: password123
+            </Typography>
           </Stack>
         </form>
       </Paper>
