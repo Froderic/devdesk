@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -20,19 +19,40 @@ import type { Page, Ticket, TicketStatus } from "../types/ticket";
 import { statusColor } from "../utils/status";
 import TextField from "@mui/material/TextField";
 import CreateTicketDialog from "../components/CreateTicketDialog.tsx";
+import { useNavigate, useSearchParams } from "react-router";
+import { TICKET_STATUSES } from "../types/ticket";
 
 export default function TicketListPage() {
   const { authFetch } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(5);
   const [totalElements, setTotalElements] = useState(0);
-  const [status, setStatus] = useState<TicketStatus | "">("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Read from the URL, falling back to defaults for missing or invalid values
+  const page = Math.max(0, Number(searchParams.get("page")) || 0);
+  const sizeParam = Number(searchParams.get("size"));
+  const size = [5, 10, 20].includes(sizeParam) ? sizeParam : 5;
+  const statusParam = searchParams.get("status");
+  const status: TicketStatus | "" = TICKET_STATUSES.includes(
+    statusParam as TicketStatus,
+  )
+    ? (statusParam as TicketStatus)
+    : "";
+
+  // Write changes to the URL; an empty value removes that parameter
+  function updateParams(changes: Record<string, string | number>) {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === "") next.delete(key);
+      else next.set(key, String(value));
+    }
+    setSearchParams(next, { replace: true });
+  }
 
   useEffect(() => {
     let ignore = false; // set to true if this page goes away before the answer arrives
@@ -83,8 +103,7 @@ export default function TicketListPage() {
           size="small"
           sx={{ width: 200 }}
           onChange={(e) => {
-            setStatus(e.target.value as TicketStatus | "");
-            setPage(0);
+            updateParams({ status: e.target.value, page: 0 });
           }}
         >
           <MenuItem value="">All</MenuItem>
@@ -150,11 +169,10 @@ export default function TicketListPage() {
             component="div"
             count={totalElements}
             page={page}
-            onPageChange={(_, newPage) => setPage(newPage)}
+            onPageChange={(_, newPage) => updateParams({ page: newPage })}
             rowsPerPage={size}
             onRowsPerPageChange={(e) => {
-              setSize(Number(e.target.value));
-              setPage(0);
+              updateParams({ size: Number(e.target.value), page: 0 });
             }}
             rowsPerPageOptions={[5, 10, 20]}
           />
@@ -164,8 +182,7 @@ export default function TicketListPage() {
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onCreated={() => {
-          setDialogOpen(false);
-          setPage(0);
+          updateParams({ page: 0 });
           setRefreshKey((k) => k + 1);
         }}
       />

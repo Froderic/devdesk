@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -35,6 +35,13 @@ export default function TicketDetailPage() {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const location = useLocation();
+  function goBack() {
+    // "default" = this was the first page loaded (opened from a link), so there's nothing to go back to
+    if (location.key !== "default") navigate(-1);
+    else navigate("/tickets");
+  }
 
   useEffect(() => {
     let ignore = false; // set to true if this page goes away before the answer arrives
@@ -85,7 +92,7 @@ export default function TicketDetailPage() {
   return (
     <Stack spacing={3} sx={{ p: 4 }}>
       <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-        <Button onClick={() => navigate("/tickets")}>← Back to tickets</Button>
+        <Button onClick={goBack}>← Back to tickets</Button>
         <Stack direction="row" spacing={1}>
           {ticket && can.editTicket(user?.role) && (
             <Button variant="contained" onClick={() => setEditOpen(true)}>
