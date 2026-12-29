@@ -5,10 +5,7 @@ import com.wooSeok.devdesk.domain.enums.Role;
 import com.wooSeok.devdesk.dto.request.ChangePasswordRequest;
 import com.wooSeok.devdesk.dto.request.CreateUserRequest;
 import com.wooSeok.devdesk.dto.response.UserResponse;
-import com.wooSeok.devdesk.exception.DuplicateEmailException;
-import com.wooSeok.devdesk.exception.InvalidCurrentPasswordException;
-import com.wooSeok.devdesk.exception.ResourceNotFoundException;
-import com.wooSeok.devdesk.exception.SamePasswordException;
+import com.wooSeok.devdesk.exception.*;
 import com.wooSeok.devdesk.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -17,6 +14,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 
@@ -26,6 +24,9 @@ public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.demo.locked-emails:}")
+    private List<String> demoLockedEmails = List.of();
 
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
@@ -60,6 +61,10 @@ public class UserService implements UserDetailsService {
 
     @Transactional
     public void changePassword(String callerEmail, ChangePasswordRequest request) {
+        if (demoLockedEmails.contains(callerEmail)) {
+            throw new DemoAccountLockedException();
+        }
+
         User user = userRepository.findByEmail(callerEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + callerEmail));
 

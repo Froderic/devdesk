@@ -5,10 +5,7 @@ import com.wooSeok.devdesk.domain.enums.Role;
 import com.wooSeok.devdesk.dto.request.ChangePasswordRequest;
 import com.wooSeok.devdesk.dto.request.CreateUserRequest;
 import com.wooSeok.devdesk.dto.response.UserResponse;
-import com.wooSeok.devdesk.exception.DuplicateEmailException;
-import com.wooSeok.devdesk.exception.InvalidCurrentPasswordException;
-import com.wooSeok.devdesk.exception.ResourceNotFoundException;
-import com.wooSeok.devdesk.exception.SamePasswordException;
+import com.wooSeok.devdesk.exception.*;
 import com.wooSeok.devdesk.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -179,5 +177,17 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword("test@devdesk.com", request))
         .isInstanceOf(SamePasswordException.class);
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void changePassword_demoAccount_throws() {
+        ReflectionTestUtils.setField(userService, "demoLockedEmails", List.of("dev@devdesk.dev"));
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setCurrentPassword("password123");
+        request.setNewPassword("newPassword456");
+
+        assertThatThrownBy(() -> userService.changePassword("dev@devdesk.dev", request))
+                .isInstanceOf(DemoAccountLockedException.class);
+        verify(userRepository, never()).save(any());
     }
 }

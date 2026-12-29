@@ -78,5 +78,11 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(DemoAccountLockedException.class)
+    public ResponseEntity<Map<String, String>> handleDemoAccountLocked(DemoAccountLockedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
 }
 
