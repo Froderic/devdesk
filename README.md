@@ -232,7 +232,6 @@ GitHub Actions runs two jobs in parallel on every push and pull request to `main
 ## Known Issues / Future Improvements
 
 - **JWTs can't be revoked before they expire** (24 h). A token blocklist or short-lived access tokens with refresh tokens would fix this.
-- **A Redis outage breaks cached reads** (500 instead of falling back to the database). Planned: a `CacheErrorHandler` that logs and falls through.
 - **Deleting a project that still has tickets fails** (foreign key constraint).
 - **No ownership rules:** any developer can edit any ticket.
 - **Single front-end bundle over 500 kB:** lazy-loading the chart-heavy dashboard would shrink the first load.
