@@ -216,7 +216,7 @@ npx vitest run
 
 - **Backend unit tests** (JUnit 5 + Mockito) for every service and the JWT service: happy paths, not-found cases, invalid status transitions, duplicate emails, version conflicts, expired tokens
 - **Backend integration tests** (Testcontainers) against real PostgreSQL 16 and Redis 7 containers
-- **Service-layer line coverage: 87%**
+- **Service-layer line coverage: 91%**
 
 - **Front-end tests** (Vitest + React Testing Library + user-event): sign-in flow and status helpers
 
@@ -232,7 +232,6 @@ GitHub Actions runs two jobs in parallel on every push and pull request to `main
 ## Known Issues / Future Improvements
 
 - **JWTs can't be revoked before they expire** (24 h). A token blocklist or short-lived access tokens with refresh tokens would fix this.
-- **Deleting a project that still has tickets fails** (foreign key constraint).
 - **No ownership rules:** any developer can edit any ticket.
-- **Single front-end bundle over 500 kB:** lazy-loading the chart-heavy dashboard would shrink the first load.
 - **Free-tier cold start** of about 30 seconds after inactivity.
+- **Project archiving** (deleting a project with tickets is blocked with 409)

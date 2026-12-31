@@ -16,6 +16,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     Page<Ticket> findByProjectIdAndStatus(Long projectId, TicketStatus status, Pageable pageable);
     Page<Ticket> findByProjectId(Long projectId, Pageable pageable);
     Page<Ticket> findByStatus(TicketStatus status, Pageable pageable);
+    long countByProjectId(Long projectId);
 
     @Query("""
         SELECT new com.wooSeok.devdesk.repository.StatusCount(t.status, COUNT(t))

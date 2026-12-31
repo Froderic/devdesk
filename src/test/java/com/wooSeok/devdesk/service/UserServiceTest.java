@@ -14,6 +14,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -49,6 +52,26 @@ class UserServiceTest {
                 .role(Role.ADMIN)
                 .createdAt(LocalDateTime.now())
                 .build();
+    }
+
+    @Test
+    void loadUserByUsername_returnsUserWithRolePrefixedAuthority() {
+        when(userRepository.findByEmail("test@devdesk.com")).thenReturn(Optional.of(testUser));
+
+        UserDetails details = userService.loadUserByUsername("test@devdesk.com");
+
+        assertThat(details.getUsername()).isEqualTo("test@devdesk.com");
+        assertThat(details.getPassword()).isEqualTo("hashedPassword");
+        assertThat(details.getAuthorities())
+                .extracting(GrantedAuthority::getAuthority)
+                .containsExactly("ROLE_ADMIN");
+    }
+
+    @Test
+    void loadUserByUsername_unknownEmail_throws(){
+        when(userRepository.findByEmail("missing@devdesk.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.loadUserByUsername("missing@devdesk.com")).isInstanceOf(UsernameNotFoundException.class);
     }
 
     @Test

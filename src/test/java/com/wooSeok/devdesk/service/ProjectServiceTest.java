@@ -8,6 +8,7 @@ import com.wooSeok.devdesk.dto.request.CreateProjectRequest;
 import com.wooSeok.devdesk.dto.response.ProjectResponse;
 import com.wooSeok.devdesk.dto.response.ProjectStatsResponse;
 import com.wooSeok.devdesk.dto.response.StatusCountResponse;
+import com.wooSeok.devdesk.exception.ProjectHasTicketsException;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
 import com.wooSeok.devdesk.repository.StatusCount;
@@ -144,6 +145,16 @@ class ProjectServiceTest {
 
         assertThatThrownBy(() -> projectService.deleteProject(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void deleteProject_withTickets_throws() {
+        when(projectRepository.findById(1L)).thenReturn(Optional.of(testProject));
+        when(ticketRepository.countByProjectId(1L)).thenReturn(3L);
+
+        assertThatThrownBy(() -> projectService.deleteProject(1L)).isInstanceOf(ProjectHasTicketsException.class);
+
+        verify(projectRepository, never()).delete(any());
     }
 
     @Test

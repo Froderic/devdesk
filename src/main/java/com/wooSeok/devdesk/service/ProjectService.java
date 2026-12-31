@@ -7,6 +7,7 @@ import com.wooSeok.devdesk.dto.request.CreateProjectRequest;
 import com.wooSeok.devdesk.dto.response.ProjectResponse;
 import com.wooSeok.devdesk.dto.response.ProjectStatsResponse;
 import com.wooSeok.devdesk.dto.response.StatusCountResponse;
+import com.wooSeok.devdesk.exception.ProjectHasTicketsException;
 import com.wooSeok.devdesk.exception.ResourceNotFoundException;
 import com.wooSeok.devdesk.repository.ProjectRepository;
 import com.wooSeok.devdesk.repository.StatusCount;
@@ -70,6 +71,10 @@ public class ProjectService {
     public void deleteProject(Long id) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + id));
+        long ticketCount = ticketRepository.countByProjectId(id);
+        if(ticketCount > 0) {
+            throw new ProjectHasTicketsException(ticketCount);
+        }
         projectRepository.delete(project);
     }
 

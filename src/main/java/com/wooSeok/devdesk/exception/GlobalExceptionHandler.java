@@ -84,5 +84,11 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(ProjectHasTicketsException.class)
+    public ResponseEntity<Map<String, String>> handleProjectHasTickets(ProjectHasTicketsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
 }
 
